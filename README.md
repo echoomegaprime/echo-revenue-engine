@@ -87,19 +87,31 @@ Cloudflare Worker that autonomously generates digital products from 619K+ engine
 ## Deployment
 
 ```bash
-cd WORKERS/echo-revenue-engine
+npm install
+npx wrangler secret put ECHO_API_KEY
+npx wrangler secret put XAI_API_KEY
+npx wrangler secret put GUMROAD_ACCESS_TOKEN
+npx wrangler secret put SHOPIFY_ADMIN_TOKEN
 npx wrangler deploy
+```
+
+## Testing
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm test             # vitest run
+npx wrangler deploy --dry-run
 ```
 
 ## Tech Stack
 
-- **Runtime**: Cloudflare Workers
+- **Runtime**: Cloudflare Workers (plain `fetch`/`scheduled` handler — no framework)
 - **Language**: TypeScript
-- **Framework**: Hono
 - **Database**: Cloudflare D1
 - **Cache**: Cloudflare KV
 - **Storage**: Cloudflare R2
 - **PDF**: pdf-lib
 - **AI**: xAI Grok (cover art generation)
 - **Marketplaces**: Gumroad API, Shopify Admin API
-- **Source**: `src/index.ts` (901 lines), `src/types.ts` (163 lines), `src/product-catalog.ts`
+- **Source**: `src/index.ts`, `src/types.ts`, `src/product-catalog.ts`, `src/pdf-generator.ts`,
+  `src/cover-art.ts`, `src/gumroad.ts`, `src/shopify.ts`, `src/promoter.ts`
