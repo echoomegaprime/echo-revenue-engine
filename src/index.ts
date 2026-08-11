@@ -100,9 +100,29 @@ function cors(): Response {
   });
 }
 
+// Constant-time string comparison — runtime must not depend on where (or
+// whether) the inputs first differ, including a length mismatch, or an
+// attacker can recover the key length/prefix via timing.
+export function timingSafeEqual(a: string | undefined | null, b: string | undefined | null): boolean {
+  if (!a || !b) return false;
+  const encoder = new TextEncoder();
+  const bufA = encoder.encode(a);
+  const bufB = encoder.encode(b);
+  const len = Math.max(bufA.length, bufB.length, 1);
+  const padA = new Uint8Array(len);
+  const padB = new Uint8Array(len);
+  padA.set(bufA);
+  padB.set(bufB);
+  let mismatch = bufA.length ^ bufB.length;
+  for (let i = 0; i < len; i++) {
+    mismatch |= (padA[i] ?? 0) ^ (padB[i] ?? 0);
+  }
+  return mismatch === 0;
+}
+
 function requireAuth(request: Request, env: Env): boolean {
   const key = request.headers.get('X-Echo-API-Key');
-  return key === env.ECHO_API_KEY;
+  return timingSafeEqual(key, env.ECHO_API_KEY);
 }
 
 async function initSchema(env: Env): Promise<void> {
@@ -577,6 +597,9 @@ export default {
       }
 
       // ── Authenticated Endpoints ──────────────────────────────
+      if (!env.ECHO_API_KEY) {
+        return json({ error: 'Service misconfigured: ECHO_API_KEY not set' }, 503);
+      }
       if (!requireAuth(request, env)) {
         return json({ error: 'Unauthorized — provide X-Echo-API-Key header' }, 401);
       }
